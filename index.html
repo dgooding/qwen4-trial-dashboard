@@ -81,10 +81,13 @@
             <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
             <span id="status-text">CONNECTING...</span>
           </span>
-          <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+          <span id="orch-header-pill" class="whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-mono bg-indigo-500/15 text-indigo-200 border border-indigo-400/30">
+            Orchestrator: Gemini 4 Neon (High) • Plan → Execute
+          </span>
+          <span class="whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
             M1 Max • 64 GB Unified • 56 GB Wired Cap
           </span>
-          <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-violet-500/10 text-violet-300 border border-violet-500/25">
+          <span class="whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-mono bg-violet-500/10 text-violet-300 border border-violet-500/25">
             oMLX + MTP Speculative Decode
           </span>
         </div>
@@ -92,7 +95,7 @@
           Qwen4 Local Offload — Trial by Fire
         </h1>
         <p class="text-xs sm:text-sm text-slate-400">
-          Live Apple Silicon telemetry proving how much cloud token burn your local <span class="font-mono text-slate-200">Qwen4-35B-A3B-oQ6e-mtp</span> eliminates.
+          Live Apple Silicon telemetry proving how <span id="orch-subtitle-model" class="text-indigo-200 font-semibold">Gemini 4 Neon Orchestrator (Plan → Execute)</span> + local <span class="font-mono text-slate-200">Qwen4-35B-A3B-oQ6e-mtp</span> slash cloud token &amp; cost burn.
         </p>
       </div>
 
@@ -121,9 +124,9 @@
     <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <!-- KPI 1 -->
       <div class="glass rounded-2xl p-5 relative overflow-hidden">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Tokens Saved</span>
-          <span id="kpi-reduction-pill" class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--% Saved</span>
+          <span id="kpi-reduction-pill" class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--% Saved</span>
         </div>
         <div id="kpi-tokens-saved" class="mt-3 text-3xl font-extrabold font-mono text-white">0</div>
         <div id="kpi-tokens-sub" class="mt-1.5 text-xs text-slate-400 font-mono">0 raw prompt → 0 returned to cloud</div>
@@ -134,9 +137,9 @@
 
       <!-- KPI 2 -->
       <div class="glass rounded-2xl p-5 relative overflow-hidden">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Cloud $ Avoided</span>
-          <span class="px-2 py-0.5 rounded-full text-xs font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">$3 / $15 per 1M</span>
+          <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full text-xs font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">$3 / $15 per 1M</span>
         </div>
         <div id="kpi-cost-saved" class="mt-3 text-3xl font-extrabold font-mono text-cyan-300">$0.000</div>
         <div id="kpi-cost-annual" class="mt-1.5 text-xs text-slate-400 font-mono">Projected @ 40 tasks/day: $-- / yr</div>
@@ -147,9 +150,9 @@
 
       <!-- KPI 3 -->
       <div class="glass rounded-2xl p-5 relative overflow-hidden">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Warm Decode & MTP</span>
-          <span id="kpi-mtp-pill" class="px-2 py-0.5 rounded-full text-xs font-mono bg-violet-500/15 text-violet-300 border border-violet-500/30">MTP --%</span>
+          <span id="kpi-mtp-pill" class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full text-xs font-mono bg-violet-500/15 text-violet-300 border border-violet-500/30">MTP --%</span>
         </div>
         <div id="kpi-tok-sec" class="mt-3 text-3xl font-extrabold font-mono text-violet-300">-- tok/s</div>
         <div id="kpi-mtp-sub" class="mt-1.5 text-xs text-slate-400 font-mono">-- tok/cycle speculative draft</div>
@@ -160,9 +163,9 @@
 
       <!-- KPI 4 -->
       <div class="glass rounded-2xl p-5 relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">M1 Max Unified Memory</span>
-          <span id="kpi-offload-pill" class="px-2 py-0.5 rounded-full text-xs font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">-- GB SSD-Offload</span>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">M1 Max Memory</span>
+          <span id="kpi-offload-pill" class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full text-xs font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">-- GB SSD-Offload</span>
         </div>
         <div id="kpi-ram" class="mt-3 text-3xl font-extrabold font-mono text-amber-200">-- / 64 GB</div>
         <div id="kpi-ram-sub" class="mt-1.5 text-xs text-slate-400 font-mono">N-gram table streamed from NVMe</div>
@@ -267,33 +270,73 @@
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <!-- 3-Tier Architecture -->
       <div class="glass rounded-2xl p-5 lg:col-span-5 space-y-4">
-        <div>
-          <h2 class="text-base font-bold text-white">3-Tier Orchestrator Token Defense</h2>
-          <p class="text-xs text-slate-400">How Gemini 4 Neon + Local Qwen4 keep context windows lean</p>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">Gemini Orchestrator — 3-Tier Stack</h2>
+            <p class="text-xs text-slate-400">Plan → Execute routing + local Qwen4 MCP offload</p>
+          </div>
+          <span id="orch-combined-pill" class="whitespace-nowrap shrink-0 text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">--% Total Cost Cut</span>
         </div>
-        <div class="space-y-2.5 text-xs">
-          <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between">
+        <div class="space-y-2 text-xs">
+          <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between gap-2">
             <div>
-              <div class="font-bold text-indigo-200">Tier 1 — Planner (Gemini 4 Neon)</div>
-              <div class="text-slate-400">Architecture, decisions, review • Sees only clean summaries</div>
+              <div id="orch-tier1-title" class="font-bold text-indigo-200">Phase 1 — Planner (Gemini 4 Neon High, ~25%)</div>
+              <div class="text-slate-400">Read-only research, design &amp; review gates • Sees clean summaries only</div>
             </div>
-            <span class="font-mono text-indigo-300 font-semibold">High IQ</span>
+            <span class="whitespace-nowrap font-mono text-indigo-300 font-semibold">High IQ</span>
           </div>
-          <div class="text-center text-slate-500 font-mono">↓ explicit step plan ↓</div>
-          <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-between">
+          <div class="text-center text-slate-500 font-mono text-[11px]">↓ explicit step plan (hands back only if blocked) ↓</div>
+          <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-between gap-2">
             <div>
-              <div class="font-bold text-cyan-200">Tier 2 — Executor</div>
-              <div class="text-slate-400">Surgical edits, shell checks, builds • Low overhead</div>
+              <div class="font-bold text-cyan-200">Phase 2 — Fast Executor (~75% turns)</div>
+              <div class="text-slate-400">Executes edits, builds &amp; tests at lower tier cost &amp; latency</div>
             </div>
-            <span class="font-mono text-cyan-300 font-semibold">Fast</span>
+            <span class="whitespace-nowrap font-mono text-cyan-300 font-semibold">~0.25x Cost</span>
           </div>
-          <div class="text-center text-slate-500 font-mono">↓ delegates bulky logs / >500-line files ↓</div>
-          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+          <div class="text-center text-slate-500 font-mono text-[11px]">↓ routes bulky logs, &gt;500-line files &amp; JSON triage ↓</div>
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2">
             <div>
-              <div class="font-bold text-emerald-200">Tier 3 — Local Qwen4-35B-A3B-oQ6e-mtp</div>
-              <div class="text-slate-400">Absorbs 100% of raw files, logs, HTML, JSON extraction</div>
+              <div class="font-bold text-emerald-200">Tier 3 — Local Qwen4 (local-llm MCP)</div>
+              <div class="text-slate-400">Swallows 100% of raw files, logs, HTML &amp; schema extraction</div>
             </div>
-            <span class="font-mono text-emerald-300 font-bold">$0.00</span>
+            <span class="whitespace-nowrap font-mono text-emerald-300 font-bold">$0.00</span>
+          </div>
+        </div>
+
+        <!-- 3-Bar Stack Cost Comparison -->
+        <div class="pt-2 border-t border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>Monthly Cost @ 40 tasks/day</span>
+            <span class="text-slate-500">Single Frontier vs 3-Tier</span>
+          </div>
+          <div class="space-y-1.5 text-[11px] font-mono">
+            <div>
+              <div class="flex justify-between text-rose-300 mb-0.5">
+                <span>1. Single Frontier Model</span>
+                <span id="stack-bar-single-val">$--/mo</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full rounded-full bg-rose-500/80" style="width: 100%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-cyan-300 mb-0.5">
+                <span>2. Gemini Orchestrator Only (Plan → Execute)</span>
+                <span id="stack-bar-orch-val">$--/mo</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div id="stack-bar-orch" class="h-full rounded-full bg-cyan-400/85 transition-all duration-500" style="width: 44%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-emerald-300 mb-0.5">
+                <span>3. Orchestrator + Local Qwen4 MCP</span>
+                <span id="stack-bar-3tier-val">$--/mo</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div id="stack-bar-3tier" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 2%"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -381,8 +424,25 @@
         txt.textContent = 'oMLX OFFLINE';
       }
 
-      const s = data.summary || {};
-      const m = data.memory || {};
+      const s = telemetryData?.summary || {};
+      const m = telemetryData?.memory || {};
+      const orch = telemetryData?.orchestrator || {};
+      const sc = orch.stack_comparison || {};
+
+      if (orch.planner_model) {
+        document.getElementById('orch-header-pill').textContent = `Orchestrator: ${orch.planner_model} • ${orch.mode || 'Plan → Execute'}`;
+        document.getElementById('orch-subtitle-model').textContent = `${orch.planner_model} Orchestrator (Plan → Execute)`;
+        document.getElementById('orch-tier1-title').textContent = `Phase 1 — Planner (${orch.planner_model}, ~${orch.planner_share_pct ?? 25}%)`;
+      }
+      if (sc.combined_savings_pct != null) {
+        document.getElementById('orch-combined-pill').textContent = `${sc.combined_savings_pct}% Total Cost Cut`;
+        document.getElementById('stack-bar-single-val').textContent = `$${(sc.monthly_single_usd_at_40 ?? 0).toFixed(2)}/mo`;
+        document.getElementById('stack-bar-orch-val').textContent = `$${(sc.monthly_orch_only_usd_at_40 ?? 0).toFixed(2)}/mo`;
+        document.getElementById('stack-bar-3tier-val').textContent = `$${(sc.monthly_3tier_usd_at_40 ?? 0).toFixed(2)}/mo`;
+        const base = sc.monthly_single_usd_at_40 || 1;
+        document.getElementById('stack-bar-orch').style.width = `${Math.min(100, Math.max(4, ((sc.monthly_orch_only_usd_at_40 || 0) / base) * 100)).toFixed(1)}%`;
+        document.getElementById('stack-bar-3tier').style.width = `${Math.min(100, Math.max(2, ((sc.monthly_3tier_usd_at_40 || 0) / base) * 100)).toFixed(1)}%`;
+      }
 
       document.getElementById('kpi-tokens-saved').textContent = fmt.format(s.total_tokens_saved || 0);
       document.getElementById('kpi-reduction-pill').textContent = `${s.avg_reduction_pct || 0}% Saved`;
@@ -704,12 +764,20 @@
 
       const s = telemetryData?.summary || {};
       const avgSaved = s.trials_completed ? (s.total_tokens_saved / s.trials_completed) : 4500;
-      const avgOut = s.trials_completed ? (s.total_completion_tokens / s.trials_completed) : 250;
-      const perTaskUsd = (avgSaved / 1e6) * 3.0 + (avgOut / 1e6) * 15.0;
+      const avgPrompt = s.trials_completed ? (s.total_prompt_tokens / s.trials_completed) : 9867;
+      const avgOut = s.trials_completed ? (s.total_completion_tokens / s.trials_completed) : 260;
+      const orchMult = telemetryData?.orchestrator?.effective_multiplier ?? 0.4375;
+
+      const singlePerTask = (avgPrompt / 1e6) * 3.0 + (avgOut / 1e6) * 15.0;
+      const orchOnlyPerTask = singlePerTask * orchMult;
+      const threeTierPerTask = ((avgOut / 1e6) * 3.0) * orchMult;
+      const threeTierSavedPerTask = Math.max(0, singlePerTask - threeTierPerTask);
+      const orchOnlySavedPerTask = Math.max(0, singlePerTask - orchOnlyPerTask);
 
       const monthlyTokens = Math.round(avgSaved * tasksPerDay * 30);
-      const monthlyUsd = perTaskUsd * tasksPerDay * 30;
-      const annualUsd = perTaskUsd * tasksPerDay * 365;
+      const monthlyUsd = threeTierSavedPerTask * tasksPerDay * 30;
+      const monthlyOrchUsd = orchOnlySavedPerTask * tasksPerDay * 30;
+      const annualUsd = threeTierSavedPerTask * tasksPerDay * 365;
 
       document.getElementById('roi-monthly-tokens').textContent = fmt.format(monthlyTokens);
       document.getElementById('roi-monthly-usd').textContent = `$${monthlyUsd.toFixed(2)}`;
@@ -720,28 +788,44 @@
       if (roiBar) roiBar.style.width = `${Math.min(100, Math.max(8, (tasksPerDay / 200) * 100))}%`;
 
       const months = Array.from({ length: 12 }, (_, i) => `M${i + 1}`);
-      const cumSaved = months.map((_, i) => Number((monthlyUsd * (i + 1)).toFixed(2)));
+      const cum3Tier = months.map((_, i) => Number((monthlyUsd * (i + 1)).toFixed(2)));
+      const cumOrchOnly = months.map((_, i) => Number((monthlyOrchUsd * (i + 1)).toFixed(2)));
 
       destroyChart('roi');
       charts.roi = new Chart(document.getElementById('chart-roi'), {
         type: 'line',
         data: {
           labels: months,
-          datasets: [{
-            label: 'Cumulative Cloud $ Avoided',
-            data: cumSaved,
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.16)',
-            fill: true,
-            borderWidth: 2.5,
-            tension: 0.3,
-            pointRadius: 3,
-          }],
+          datasets: [
+            {
+              label: 'Full 3-Tier Stack (Gemini Orchestrator + Local Qwen4)',
+              data: cum3Tier,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+              fill: true,
+              borderWidth: 2.5,
+              tension: 0.3,
+              pointRadius: 3,
+            },
+            {
+              label: 'Gemini Orchestrator Only (No Local Qwen4)',
+              data: cumOrchOnly,
+              borderColor: '#818cf8',
+              backgroundColor: 'rgba(129, 140, 248, 0.08)',
+              borderDash: [5, 4],
+              fill: false,
+              borderWidth: 2,
+              tension: 0.3,
+              pointRadius: 2,
+            },
+          ],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { family: 'Inter', size: 10 }, boxWidth: 18 } },
+          },
           scales: {
             x: { ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
             y: { ticks: { color: '#34d399', callback: v => `$${v}`, font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },

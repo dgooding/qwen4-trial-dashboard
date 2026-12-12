@@ -40,6 +40,7 @@ OMLX_ERR_LOG = Path(
 
 OMLX_BASE = os.environ.get("OMLX_BASE", "http://127.0.0.1:8000").rstrip("/")
 OMLX_MODEL = os.environ.get("OMLX_MODEL", "Qwen4-35B-A3B-oQ6e-mtp")
+ORCHESTRATOR_MODEL = os.environ.get("ORCHESTRATOR_MODEL", "Gemini 4 Neon (High)")
 
 # Frontier reference pricing ($3.00 / 1M input, $15.00 / 1M output)
 FRONTIER_INPUT_PER_M = 3.00
@@ -452,6 +453,22 @@ async def get_telemetry(_request: Request) -> JSONResponse:
         logs["latest_mtp"]["tok_per_cycle"] if logs.get("latest_mtp") else None
     )
 
+    # 3-Tier Orchestrator Stack Cost Comparison (25% Planner @ 1.0x + 75% Executor @ 0.25x = 0.4375x)
+    planner_share_pct = 25
+    executor_share_pct = 75
+    orch_multiplier = (planner_share_pct / 100.0) * 1.0 + (executor_share_pct / 100.0) * 0.25
+    n_trials = len(ordered_trials)
+    avg_prompt = (total_prompt / n_trials) if n_trials else 9867.0
+    avg_comp = (total_completion / n_trials) if n_trials else 260.0
+    single_frontier_usd = _estimate_cost_usd(int(avg_prompt), int(avg_comp))
+    orchestrator_only_usd = single_frontier_usd * orch_multiplier
+    full_3tier_usd = _estimate_cost_usd(int(avg_comp), 0) * orch_multiplier
+    combined_savings_pct = (
+        round((1.0 - (full_3tier_usd / single_frontier_usd)) * 100.0, 1)
+        if single_frontier_usd > 0
+        else 0.0
+    )
+
     return JSONResponse(
         {
             "omlx": {
@@ -459,6 +476,23 @@ async def get_telemetry(_request: Request) -> JSONResponse:
                 "model": health.get("default_model") or OMLX_MODEL,
                 "pid": health.get("pid"),
                 "models": models,
+            },
+            "orchestrator": {
+                "planner_model": ORCHESTRATOR_MODEL,
+                "mode": "Plan → Execute (2-Phase)",
+                "local_mcp": f"local-llm ({OMLX_MODEL})",
+                "planner_share_pct": planner_share_pct,
+                "executor_share_pct": executor_share_pct,
+                "effective_multiplier": round(orch_multiplier, 4),
+                "stack_comparison": {
+                    "single_frontier_usd": round(single_frontier_usd, 6),
+                    "orchestrator_only_usd": round(orchestrator_only_usd, 6),
+                    "full_3tier_usd": round(full_3tier_usd, 6),
+                    "monthly_single_usd_at_40": round(single_frontier_usd * 40 * 30, 2),
+                    "monthly_orch_only_usd_at_40": round(orchestrator_only_usd * 40 * 30, 2),
+                    "monthly_3tier_usd_at_40": round(full_3tier_usd * 40 * 30, 2),
+                    "combined_savings_pct": combined_savings_pct,
+                },
             },
             "memory": {
                 "loaded": loaded,
