@@ -12,4 +12,4 @@ dependencies = [
 ]
 
 [project.scripts]
-qwen4-dashboard = "app:app"
+qwen4-dashboard = "app:main"

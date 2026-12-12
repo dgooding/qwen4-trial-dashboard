@@ -7,6 +7,7 @@ server (Qwen4-35B-A3B-oQ6e-mtp on http://127.0.0.1:8000).
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -47,6 +48,7 @@ FRONTIER_OUTPUT_PER_M = 15.00
 TOTAL_MAC_RAM_GB = 64.0
 GPU_WIRED_LIMIT_GB = 56.0
 FULL_MODEL_GB = 47.64
+_TRIAL_LOCK = asyncio.Lock()
 
 CHAT_LOG_RE = re.compile(
     r"Chat completion:\s*model=([^,]+),\s*(\d+)\s*tokens in\s*([\d.]+)s\s*\(([\d.]+)\s*tok/s\),\s*prompt:\s*(\d+)"
@@ -421,8 +423,9 @@ async def get_telemetry(_request: Request) -> JSONResponse:
 
     pool = health.get("engine_pool") or {}
     mem_bytes = int(pool.get("current_model_memory") or 0)
-    resident_gb = round(mem_bytes / (1024 ** 3), 2) if mem_bytes else 29.12
-    offloaded_gb = round(max(0.0, FULL_MODEL_GB - resident_gb), 2)
+    loaded = mem_bytes > 0
+    resident_gb = round(mem_bytes / (1024 ** 3), 2) if loaded else 0.0
+    offloaded_gb = round(max(0.0, FULL_MODEL_GB - resident_gb), 2) if loaded else 0.0
     free_headroom_gb = round(max(0.0, TOTAL_MAC_RAM_GB - resident_gb), 2)
 
     logs = _parse_omlx_logs()
@@ -458,6 +461,7 @@ async def get_telemetry(_request: Request) -> JSONResponse:
                 "models": models,
             },
             "memory": {
+                "loaded": loaded,
                 "total_ram_gb": TOTAL_MAC_RAM_GB,
                 "gpu_wired_limit_gb": GPU_WIRED_LIMIT_GB,
                 "full_model_gb": FULL_MODEL_GB,
@@ -495,31 +499,32 @@ async def run_trial(request: Request) -> JSONResponse:
     if not targets:
         return JSONResponse({"error": f"Unknown trial_id: {trial_id}"}, status_code=400)
 
-    persisted = _read_results()
     ran: list[dict[str, Any]] = []
-    async with httpx.AsyncClient(timeout=180.0) as client:
-        for meta in targets:
-            try:
-                res = await _run_single_trial(client, meta)
-            except Exception as exc:
-                return JSONResponse(
-                    {"error": f"Trial '{meta['id']}' failed: {exc}", "completed": ran},
-                    status_code=502,
+    async with _TRIAL_LOCK:
+        persisted = _read_results()
+        async with httpx.AsyncClient(timeout=180.0) as client:
+            for meta in targets:
+                try:
+                    res = await _run_single_trial(client, meta)
+                except Exception as exc:
+                    return JSONResponse(
+                        {"error": f"Trial '{meta['id']}' failed: {exc}", "completed": ran},
+                        status_code=502,
+                    )
+                persisted["trials"][meta["id"]] = res
+                persisted["history"].append(
+                    {
+                        "id": res["id"],
+                        "timestamp": res["timestamp"],
+                        "tokens_saved": res["tokens_saved"],
+                        "reduction_pct": res["reduction_pct"],
+                        "tok_per_sec": res["tok_per_sec"],
+                        "mtp_accept_pct": res.get("mtp_accept_pct"),
+                    }
                 )
-            persisted["trials"][meta["id"]] = res
-            persisted["history"].append(
-                {
-                    "id": res["id"],
-                    "timestamp": res["timestamp"],
-                    "tokens_saved": res["tokens_saved"],
-                    "reduction_pct": res["reduction_pct"],
-                    "tok_per_sec": res["tok_per_sec"],
-                    "mtp_accept_pct": res.get("mtp_accept_pct"),
-                }
-            )
-            persisted["history"] = persisted["history"][-40:]
-            _write_results(persisted)
-            ran.append(res)
+                persisted["history"] = persisted["history"][-40:]
+                _write_results(persisted)
+                ran.append(res)
 
     return JSONResponse({"status": "ok", "ran": ran})
 
@@ -599,5 +604,11 @@ app = Starlette(
     ]
 )
 
+def main() -> None:
+    host = os.environ.get("DASHBOARD_HOST", "127.0.0.1")
+    port = int(os.environ.get("DASHBOARD_PORT", "8787"))
+    uvicorn.run(app, host=host, port=port, log_level="info")
+
+
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8787, log_level="info")
+    main()

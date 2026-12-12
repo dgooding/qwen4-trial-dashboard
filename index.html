@@ -183,7 +183,7 @@
             <p class="text-xs text-slate-400">Raw payload absorbed locally by Qwen4 vs tiny distilled answer sent to cloud</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button id="btn-burn-scale" onclick="toggleBurnScale()" class="whitespace-nowrap shrink-0 text-xs font-mono text-cyan-300 hover:text-cyan-200 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 px-2.5 py-1 rounded-lg transition">Scale: Linear</button>
+            <button id="btn-burn-scale" onclick="toggleBurnScale()" class="whitespace-nowrap shrink-0 text-xs font-mono text-cyan-300 hover:text-cyan-200 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 px-2.5 py-1 rounded-lg transition">Scale: Log</button>
             <span class="whitespace-nowrap shrink-0 text-xs font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">Lower = Cheaper</span>
           </div>
         </div>
@@ -269,7 +269,7 @@
       <div class="glass rounded-2xl p-5 lg:col-span-5 space-y-4">
         <div>
           <h2 class="text-base font-bold text-white">3-Tier Orchestrator Token Defense</h2>
-          <p class="text-xs text-slate-400">How Gemini 4 Neon (Medium) + Local Qwen4 keep context windows lean</p>
+          <p class="text-xs text-slate-400">How Gemini 4 Neon + Local Qwen4 keep context windows lean</p>
         </div>
         <div class="space-y-2.5 text-xs">
           <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between">
@@ -329,7 +329,13 @@
   <script>
     let telemetryData = null;
     let charts = {};
-    let burnScaleMode = 'linear';
+    let burnScaleMode = 'logarithmic';
+    const TRIAL_SHORT_NAMES = {
+      log_triage: 'Log Triage',
+      file_compress: '410KB File',
+      json_extract: 'Ops → JSON',
+      code_sprint: 'Bug Sprint',
+    };
 
     const fmt = new Intl.NumberFormat('en-US');
 
@@ -364,9 +370,11 @@
       const dot = document.getElementById('status-dot');
       const txt = document.getElementById('status-text');
       if (online) {
+        const maxLen = Number(data.omlx?.models?.[0]?.max_model_len || 0);
+        const ctxLabel = maxLen >= 1048576 ? `${Math.round(maxLen / 1048576)}M CTX` : (maxLen >= 1024 ? `${Math.round(maxLen / 1024)}K CTX` : 'CTX');
         pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30';
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
-        txt.textContent = `oMLX ONLINE • ${data.omlx.model} • 1M CTX`;
+        txt.textContent = `oMLX ONLINE • ${data.omlx.model} • ${ctxLabel}`;
       } else {
         pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-rose-500/10 text-rose-300 border border-rose-500/30';
         dot.className = 'w-2 h-2 rounded-full bg-rose-400';
@@ -396,12 +404,14 @@
       document.getElementById('kpi-mtp-sub').textContent =
         s.avg_tok_per_cycle ? `${s.avg_tok_per_cycle} tok/cycle speculative draft` : 'Run a trial to measure MTP';
 
-      document.getElementById('kpi-ram').textContent = `${m.resident_gb || 29.12} / ${m.total_ram_gb || 64} GB`;
-      document.getElementById('kpi-offload-pill').textContent = `${m.offloaded_ssd_gb || 18.52} GB SSD-Offload`;
+      const totalRam = m.total_ram_gb ?? 64;
+      const residentGb = m.resident_gb ?? 0;
+      const offloadedGb = m.offloaded_ssd_gb ?? 0;
+      document.getElementById('kpi-ram').textContent = `${residentGb} / ${totalRam} GB`;
+      document.getElementById('kpi-offload-pill').textContent = `${offloadedGb} GB SSD-Offload`;
 
-      const totalRam = m.total_ram_gb || 64;
-      const resPct = Math.min(100, ((m.resident_gb || 30.12) / totalRam) * 100);
-      const offPct = Math.min(100 - resPct, ((m.offloaded_ssd_gb || 17.52) / totalRam) * 100);
+      const resPct = Math.min(100, (residentGb / totalRam) * 100);
+      const offPct = Math.min(100 - resPct, (offloadedGb / totalRam) * 100);
       document.getElementById('kpi-bar-reduction').style.width = `${Math.min(100, Math.max(0, s.avg_reduction_pct || 0))}%`;
       document.getElementById('kpi-bar-roi').style.width = `${Math.min(100, Math.max(8, (tasksPerDay / 200) * 100))}%`;
       document.getElementById('kpi-bar-mtp').style.width = `${Math.min(100, Math.max(0, s.avg_mtp_accept_pct || 0))}%`;
@@ -444,7 +454,7 @@
                 <h3 class="text-sm sm:text-base font-bold text-white">${meta.title}</h3>
                 <p class="text-xs text-slate-400">${meta.subtitle}</p>
               </div>
-              <button onclick="runTrial('${meta.id}')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 border border-slate-700 transition">
+              <button onclick="runTrial('${meta.id}')" class="trial-run-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 border border-slate-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
                 ▶ Run
               </button>
             </div>
@@ -501,14 +511,20 @@
         try {
           const parsed = JSON.parse(candidate);
           const pretty = escapeHtml(JSON.stringify(parsed, null, 2));
-          const highlighted = pretty
-            .replace(/"([^"]+)":/g, '<span class="text-cyan-300">"$1"</span>:')
-            .replace(/:\s*"([^"]*)"/g, (_, val) => {
-              if (/^SEV-1$/i.test(val)) return `: <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">"${val}"</span>`;
-              if (/^SEV-2$/i.test(val)) return `: <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">"${val}"</span>`;
-              if (/^SEV-3$/i.test(val)) return `: <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">"${val}"</span>`;
-              return `: <span class="text-emerald-300">"${val}"</span>`;
-            });
+          const highlighted = pretty.replace(
+            /"((?:\\.|[^"\\])*)"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?/g,
+            (match, inner, isKey, boolNull) => {
+              if (isKey) return `<span class="text-cyan-300">"${inner}"</span>${isKey}`;
+              if (inner !== undefined) {
+                if (/^SEV-1$/i.test(inner)) return `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">"${inner}"</span>`;
+                if (/^SEV-2$/i.test(inner)) return `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">"${inner}"</span>`;
+                if (/^SEV-3$/i.test(inner)) return `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">"${inner}"</span>`;
+                return `<span class="text-emerald-300">"${inner}"</span>`;
+              }
+              if (boolNull) return `<span class="text-violet-300">${match}</span>`;
+              return `<span class="text-amber-300">${match}</span>`;
+            }
+          );
           return `<pre class="font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-slate-300">${highlighted}</pre>`;
         } catch (_) {}
       }
@@ -542,17 +558,12 @@
     function renderTokenBurnChart(data) {
       destroyChart('burn');
       const trials = data.trials || [];
-      const shortNames = {
-        log_triage: 'Log Triage',
-        file_compress: '410KB File',
-        json_extract: 'Ops → JSON',
-        code_sprint: 'Bug Sprint',
-      };
       const labels = trials.length
-        ? trials.map(t => shortNames[t.id] || t.id)
-        : ['Log Triage', '410KB File', 'Ops → JSON', 'Bug Sprint'];
+        ? trials.map(t => TRIAL_SHORT_NAMES[t.id] || t.id)
+        : Object.values(TRIAL_SHORT_NAMES);
       const cloudOnly = trials.length ? trials.map(t => t.prompt_tokens) : [0, 0, 0, 0];
       const hybrid = trials.length ? trials.map(t => t.completion_tokens) : [0, 0, 0, 0];
+      const effectiveScale = (burnScaleMode === 'logarithmic' && trials.length > 0) ? 'logarithmic' : 'linear';
 
       charts.burn = new Chart(document.getElementById('chart-token-burn'), {
         type: 'bar',
@@ -588,8 +599,8 @@
           scales: {
             x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
             y: {
-              type: burnScaleMode,
-              min: burnScaleMode === 'logarithmic' ? 50 : 0,
+              type: effectiveScale,
+              min: effectiveScale === 'logarithmic' ? 50 : 0,
               ticks: {
                 color: '#94a3b8',
                 font: { family: 'JetBrains Mono', size: 11 },
@@ -605,7 +616,9 @@
     function renderSpeedMtpChart(data) {
       destroyChart('speed');
       const trials = data.trials || [];
-      const labels = trials.length ? trials.map(t => t.id) : ['log_triage', 'file_compress', 'json_extract', 'code_sprint'];
+      const labels = trials.length
+        ? trials.map(t => TRIAL_SHORT_NAMES[t.id] || t.id)
+        : Object.values(TRIAL_SHORT_NAMES);
       const tps = trials.length ? trials.map(t => t.tok_per_sec) : [0, 0, 0, 0];
       const mtp = trials.length ? trials.map(t => t.mtp_accept_pct ?? 0) : [0, 0, 0, 0];
 
@@ -654,9 +667,9 @@
     function renderMemoryChart(data) {
       destroyChart('memory');
       const m = data.memory || {};
-      const total = m.total_ram_gb || 64;
-      const resident = Number((m.resident_gb || 30.12).toFixed(2));
-      const offloaded = Number((m.offloaded_ssd_gb || 17.52).toFixed(2));
+      const total = m.total_ram_gb ?? 64;
+      const resident = Number((m.resident_gb ?? 0).toFixed(2));
+      const offloaded = Number((m.offloaded_ssd_gb ?? 0).toFixed(2));
       const baselineFree = Number(Math.max(0, total - resident - offloaded).toFixed(2));
 
       charts.memory = new Chart(document.getElementById('chart-memory'), {
@@ -739,7 +752,9 @@
 
     async function runTrial(trialId) {
       const btnAll = document.getElementById('btn-run-all');
+      const trialBtns = document.querySelectorAll('.trial-run-btn');
       btnAll.disabled = true;
+      trialBtns.forEach(b => { b.disabled = true; });
       document.getElementById('btn-run-all-label').textContent = trialId === 'all' ? 'Running 4 Trials...' : `Running ${trialId}...`;
       setBanner(true, trialId === 'all'
         ? 'Executing all 4 Trial by Fire benchmarks on local Qwen4 (live oMLX)...'
@@ -760,6 +775,7 @@
         alert('Error running trial: ' + err);
       } finally {
         btnAll.disabled = false;
+        document.querySelectorAll('.trial-run-btn').forEach(b => { b.disabled = false; });
         document.getElementById('btn-run-all-label').textContent = 'Run Full Trial by Fire';
         setBanner(false);
       }
@@ -771,6 +787,12 @@
       const metricsEl = document.getElementById('pg-metrics');
       const text = document.getElementById('pg-text').value;
       const question = document.getElementById('pg-question').value;
+
+      if (!text.trim()) {
+        outEl.innerHTML = '<div class="text-amber-300 font-mono">Paste some text above before running local compression.</div>';
+        outEl.classList.remove('hidden');
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = '⏳ Running on Qwen4...';
@@ -789,6 +811,9 @@
         metricsEl.textContent = `${data.prompt_tokens} → ${data.completion_tokens} tok (-${data.reduction_pct}%) • ${data.tok_per_sec} tok/s`;
         metricsEl.classList.remove('hidden');
         outEl.innerHTML = renderRichOutput(data.output, false);
+        outEl.classList.remove('hidden');
+      } catch (err) {
+        outEl.textContent = `Request failed: ${err}`;
         outEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
